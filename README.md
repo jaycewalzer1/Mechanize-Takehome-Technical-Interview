@@ -1,83 +1,77 @@
-# Mechanize SWE interview: full breakdown
+# mechanize swe interview breakdown
 
-This is my Mechanize software engineer take-home. I passed the recruiter screen, did the 3-hour take-home and the 1-hour code review call, and didn't get through. This README covers the whole process: how it works, what they asked me, what I built, and what I'd study if I did it again.
+this is my take-home for mechanize. i made it through the recruiter screen and did the 3 hr take-home + the 1 hr code review, then got cut. writing this up because a bunch of people have asked me about it and there's basically nothing online besides a few glassdoor reviews.
 
-Order of this file:
-1. The process
-2. What they asked me
-3. The project
-4. What to study
-5. My submission docs (how it works, architecture, tradeoffs)
-6. The original assignment prompt, unchanged, at the very bottom
+what's in here: how the process works, what they asked me, the project, and what i'd study if i did it again. my actual submission docs are under that, and the original prompt they gave me is at the very bottom.
 
 ---
 
-## 1. The process
+## the process
 
-Mechanize builds RL environments and evals for training coding agents. Their engineering interview has three stages (they describe it publicly at mechanize.work/how-our-interview-process-works):
+mechanize builds RL environments for training coding agents. the eng interview is 3 rounds (they have a page on their site about it too):
 
-1. **Recruiter screen (~30 min).** Background, why Mechanize, what you know about the company. Have a real answer for what they do.
-2. **Take-home (3 hrs) + code review call (1 hr).** You get a repo with a scaffold and a spec, build a full-stack web app solo in 3 hours, and push to `main`. They review it during a 20 minute break. If it's good enough, an engineer gets on a recorded call and grills you on the code. If not, they cancel the call.
-3. **Meet the team (30 min).** If you pass, they say an offer usually follows fast.
+1. recruiter screen, ~30 min. background, why mechanize, what you know about them. know what they actually do before you get on.
+2. take-home + code review. you get a repo with a scaffold and a spec and have 3 hrs to build a full stack app and push to main. there's a 20 min break where they look at it, and if it's good enough an engineer gets on a call with you for an hour and goes through your code. if not they just cancel the call.
+3. meet the team, 30 min. haven't been here, but they say offers come pretty fast after.
 
-Logistics people ask me about:
-- **AI is allowed and encouraged.** You use your own Claude Code (or whatever) account. They don't give you an API key.
-- When they say "use coding agents effectively," I think they mean running multiple Claude Code instances in parallel in your terminal. I guarantee that's what their engineers actually do on the job.
-- My stack was React + FastAPI + Postgres. You have to stay in the provided stack, and you can't pull in a library that solves the core problem (for my project: no tldraw, no yjs).
+stuff people keep asking me:
+- yes you can use AI, they actually want you to. you use your own claude code account, they don't give you a key
+- when they say "use coding agents effectively" i'm pretty sure they mean running a few claude code instances at once in different terminals. that's 100% what their engineers do on the job
+- mine was react + fastapi + postgres. you have to stay in their stack and you can't use a library that does the hard part for you (for me that meant no tldraw / yjs)
 
-## 2. What they asked me
+## what they asked
 
-**The honest takeaway: if you put the spec into Claude it can probably one-shot it. Building it isn't the hard part. Explaining it is.**
+if you put the spec into claude it can probably one shot it. building it isn't the hard part, explaining it is.
 
-The call is not "walk me through your app." It's an engineer picking at the system you shipped:
-- **Hypotheticals.** "Two users drag the same shape at the same time. What does each client see? What ends up in the DB?" "User A deletes a shape while user B is mid-drag. What happens?" "Server restarts mid-session. What does the user see?"
-- **Line-by-line.** Open a file, explain what this line does and why it's there. Why this lock, why this order, what breaks if you remove it.
-- **Design tradeoffs.** Why last-writer-wins and not OT/CRDT? Why persist before broadcast? Why tombstones instead of deletes?
-- **Navigation.** Know where everything lives. I couldn't find one of my own routes on the call. Don't be me.
+the call isn't really "walk me through your app". it's an engineer poking at what you built:
+- hypotheticals. two users drag the same shape at the same time, what does each person see, what's in the db? someone deletes a shape while someone else is mid drag, what happens? server restarts in the middle, what does the user see?
+- going line by line. why is this lock here, why in this order, what breaks if you delete it
+- tradeoffs. why last writer wins instead of OT/CRDT, why save to the db before broadcasting, why soft delete instead of actually deleting the row
+- finding your own code. i couldn't find one of my own routes during the call lol. know your repo
 
-For me the deepest questions were on **WebSockets and concurrency.** I needed help on most of the reviewer's questions, which is why I didn't pass. Your project will probably be different, so your hard topics will be too, but it'll be whatever the "real systems" part of your app is.
+for me the hard stuff was websockets and concurrency. i needed help on most of the reviewer's questions which is why i didn't pass. your project will probably be different so your hard topics will be too, but it'll be whatever the "multiple users at once" part of your app is.
 
-## 3. The project
+## the project
 
-Mine was a **real-time collaborative whiteboard**: accounts, canvases, invites, rect/ellipse/line/text, select/move/resize/delete/recolor, undo/redo, live cursors, persistence. The deployment context is the key part: 2-5 people on a design review call, often editing the same object at once. They grade correctness and robustness for that context, not extra features.
+mine was a real-time collaborative whiteboard. accounts, canvases, invites, rect/ellipse/line/text, move/resize/delete/recolor, undo/redo, live cursors, everything persists. the important part of the spec is the deployment context: 2-5 people on a call all editing the same stuff at once. they grade on whether it's correct and doesn't break for that, not on extra features.
 
-Full original prompt is at the bottom of this file. Everything I built and why is in section 5.
+the full prompt is at the bottom. what i built and why is in "my submission" below.
 
-## 4. What to study
+## what i'd study
 
-You won't know your project until the take-home starts, so you can't study the exact app. Study the fundamentals any "React + FastAPI app that multiple people use at once" would hit:
+you don't know your project until you start, so you can't prep the exact app. but basically anything they give you is going to be a react + fastapi app that multiple people use at the same time, so i'd go deep on the system design for that.
 
-**Realtime and concurrency (this is where I got cooked)**
-- WebSockets end to end: handshake, auth on connect, rooms, broadcast fan-out, what happens when one socket is slow or dead, reconnect with backoff, resyncing from a snapshot
-- Race conditions: two writes to the same row at the same time, row locks (`SELECT ... FOR UPDATE`), versioning, out-of-order messages
-- Conflict strategies: last-writer-wins vs OT vs CRDT, and be able to say *why* you picked one
-- Persist-then-broadcast vs broadcast-then-persist, and what each one can break
-- Optimistic UI and how you roll it back when the server rejects you
-- Webhooks, idempotency keys, retries, and why duplicate requests shouldn't create duplicate rows
+realtime / concurrency (where i got cooked):
+- websockets end to end. handshake, auth when you connect, rooms, broadcasting to everyone, what happens when one client is slow or dead, reconnecting, resyncing state after you reconnect
+- race conditions. two writes to the same row at once, row locks (`SELECT ... FOR UPDATE`), version numbers, messages showing up out of order
+- last writer wins vs OT vs CRDT, and be able to say why you picked one
+- writing to the db then broadcasting vs the other way around, and what each one breaks
+- optimistic updates on the frontend and what you do when the server rejects one
+- webhooks, idempotency keys, retries, making sure a retried request doesn't create two rows
 
-**Backend**
-- Transactions: what's in one, what rolls back on failure
-- Auth: sessions vs JWT, cookies (httpOnly, same-origin), password hashing
-- Constraints as your safety net: UNIQUE, FK, CHECK, and mapping violations to clean 4xx errors
-- Input validation at the edge (Pydantic), never trusting client-sent ids
-- asyncio basics in FastAPI: what blocks the event loop
+backend:
+- transactions, what goes in one and what rolls back when something fails
+- auth: sessions vs jwt, httpOnly cookies, password hashing
+- db constraints (unique, foreign keys, check) and turning those errors into a clean 4xx instead of a 500
+- validating input with pydantic, never trusting ids the client sends you
+- async in fastapi and what blocks the event loop
 
-**Frontend**
-- React state for live data: stale closures in socket handlers, effect cleanup, keys
-- Undo/redo when other people are editing the same thing (whose undo, what if they changed it after you)
-- Pointer events and drag handling
+frontend:
+- react state with live data. stale closures in websocket handlers, effect cleanup, keys
+- undo/redo when other people are editing the same thing (whose undo is it, what if they moved it after you)
+- pointer events / dragging
 
-**How I'd actually prep**
-1. Take this repo (or any similar take-home) and ask Claude to generate a list of similar projects they could give you.
-2. For each one, use the question types in section 2 to ask: "What would an engineer grill me on here? What do I need to know cold?"
-3. Do a timed 3-hour build of one. Then have Claude play the reviewer and hit you with hypotheticals about your own code for an hour, no peeking at the code with AI.
-4. Read your own code line by line before the call. All of it. Including the stuff the agent wrote that you didn't look at.
+how i'd actually prep if i did it again:
+1. take this repo (or any similar take-home) and have claude come up with a list of other projects they could plausibly give you
+2. for each one, use the kinds of questions above and ask it what an engineer would grill you on and what you'd need to know cold
+3. do one of them timed for 3 hrs, then have claude act as the reviewer and quiz you on your own code for an hour without letting AI look at the code for you
+4. before the real call, read every line of your code. including the parts the agent wrote that you never looked at
 
-Section 5 (my submission) plus [EDGE_CASES.md](EDGE_CASES.md) is basically a list of the exact things they can ask about for this project. Use it as a study guide.
+"my submission" below + [EDGE_CASES.md](EDGE_CASES.md) is pretty much a list of everything they could ask about for this project, so you can use it as a study guide.
 
 ---
 
-# 5. My submission
+# my submission
 
 How to run the whiteboard, how it works, and what it doesn't do. The failure/concurrency contract the code is built against is [EDGE_CASES.md](EDGE_CASES.md).
 
@@ -208,7 +202,7 @@ This is the part that matters most for the deployment context (2-5 people editin
 
 ---
 
-# 6. Original assignment prompt (unchanged)
+# original prompt (unchanged)
 
 ## Mechanize Take-Home: Collaborative Whiteboard
 
